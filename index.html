@@ -1,0 +1,629 @@
+<!--
+Created using JS Bin
+http://jsbin.com
+
+Copyright (c) 2026 by anonymous (http://jsbin.com/mutodinere/1/edit)
+
+Released under the MIT license: http://jsbin.mit-license.org
+-->
+<meta name="robots" content="noindex">
+# 可愛貓咪清新風碼錶網頁
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>可愛貓咪清新風碼錶</title>
+    <!-- 引入 Google Fonts 圓潤可愛字體 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-mint: #EBF7F2;
+            --bg-cream: #FFFDF9;
+            --card-white: #FFFFFF;
+            --primary-mint: #88D4B8;
+            --primary-mint-dark: #5EB596;
+            --soft-peach: #FFB7B2;
+            --soft-peach-dark: #E8938D;
+            --warm-yellow: #FFE194;
+            --warm-yellow-dark: #E5C267;
+            --sky-blue: #A2D2FF;
+            --sky-blue-dark: #75B3ED;
+            --text-brown: #5A4A42;
+            --text-light-brown: #8C7A70;
+            --border-brown: #6E5D54;
+            --paw-pink: #FFD6D6;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'M PLUS Rounded 1c', 'Noto Sans TC', sans-serif;
+            background-color: var(--bg-mint);
+            background-image: 
+                radial-gradient(#CBEADF 2px, transparent 2px),
+                radial-gradient(#CBEADF 2px, var(--bg-mint) 2px);
+            background-size: 36px 36px;
+            background-position: 0 0, 18px 18px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: var(--text-brown);
+        }
+
+        /* 主容器：對應 Wireframe 的圓角外框 */
+        .stopwatch-device {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            background-color: var(--bg-cream);
+            border: 4px solid var(--border-brown);
+            border-radius: 56px;
+            padding: 44px 28px 40px;
+            box-shadow: 
+                0 14px 0 rgba(110, 93, 84, 0.15),
+                0 20px 35px rgba(90, 74, 66, 0.12);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 24px;
+        }
+
+        /* 貓咪耳朵裝飾 */
+        .cat-ear {
+            position: absolute;
+            top: -34px;
+            width: 74px;
+            height: 74px;
+            background-color: var(--bg-cream);
+            border: 4px solid var(--border-brown);
+            border-radius: 18px 44px 12px 12px;
+            z-index: -1;
+        }
+
+        .cat-ear.left {
+            left: 36px;
+            transform: rotate(-18deg);
+        }
+
+        .cat-ear.right {
+            right: 36px;
+            border-radius: 44px 18px 12px 12px;
+            transform: rotate(18deg);
+        }
+
+        /* 貓耳內部粉紅區塊 */
+        .cat-ear::after {
+            content: '';
+            position: absolute;
+            top: 12px;
+            width: 38px;
+            height: 38px;
+            background-color: var(--paw-pink);
+            border-radius: inherit;
+        }
+
+        .cat-ear.left::after {
+            left: 12px;
+        }
+
+        .cat-ear.right::after {
+            right: 12px;
+        }
+
+        /* 頂部可愛小貓咪插畫與狀態提示 */
+        .cat-header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 14px;
+            width: 100%;
+        }
+
+        .cat-face-wrapper {
+            width: 76px;
+            height: 54px;
+            margin-bottom: 6px;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .cat-face-wrapper.bouncing {
+            animation: catBounce 0.9s infinite ease-in-out;
+        }
+
+        @keyframes catBounce {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            25% { transform: translateY(-4px) rotate(-3deg); }
+            75% { transform: translateY(-4px) rotate(3deg); }
+        }
+
+        .status-badge {
+            font-size: 0.85rem;
+            font-weight: 700;
+            padding: 4px 14px;
+            border-radius: 20px;
+            background-color: #F2ECE4;
+            color: var(--text-light-brown);
+            border: 2px solid #E2D8CC;
+            transition: all 0.25s ease;
+        }
+
+        .status-badge.running {
+            background-color: #E0F5ED;
+            color: #2E7D60;
+            border-color: var(--primary-mint);
+        }
+
+        .status-badge.paused {
+            background-color: #FFF6DC;
+            color: #9A741B;
+            border-color: var(--warm-yellow);
+        }
+
+        .status-badge.stopped {
+            background-color: #FFE8E6;
+            color: #A84A44;
+            border-color: var(--soft-peach);
+        }
+
+        /* 數字顯示框：對應 Wireframe 上方矩形框 */
+        .display-screen {
+            width: 100%;
+            background-color: var(--card-white);
+            border: 3.5px solid var(--border-brown);
+            border-radius: 24px;
+            padding: 20px 12px;
+            text-align: center;
+            box-shadow: inset 0 4px 8px rgba(110, 93, 84, 0.08);
+            margin-bottom: 28px;
+            position: relative;
+        }
+
+        .time-text {
+            font-size: clamp(2.1rem, 8.5vw, 2.75rem);
+            font-weight: 800;
+            letter-spacing: 2px;
+            color: var(--text-brown);
+            font-variant-numeric: tabular-nums;
+            line-height: 1.2;
+        }
+
+        .time-labels {
+            display: flex;
+            justify-content: space-around;
+            padding: 0 22px;
+            margin-top: 4px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--text-light-brown);
+            letter-spacing: 1px;
+        }
+
+        /* 按鈕區配置：精準還原 Wireframe 附圖的左右上下錯落圓形排版 */
+        .controls-area {
+            position: relative;
+            width: 100%;
+            height: 250px;
+        }
+
+        .paw-btn {
+            position: absolute;
+            border: 3.5px solid var(--border-brown);
+            border-radius: 50%;
+            font-family: inherit;
+            font-weight: 800;
+            color: var(--text-brown);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.25s ease, filter 0.25s ease;
+            box-shadow: 0 6px 0 var(--border-brown);
+        }
+
+        .paw-btn:active:not(:disabled) {
+            transform: translateY(5px);
+            box-shadow: 0 1px 0 var(--border-brown);
+        }
+
+        /* 不可點擊（流程限制）狀態樣式 */
+        .paw-btn:disabled {
+            opacity: 0.42;
+            cursor: not-allowed;
+            filter: grayscale(35%);
+            box-shadow: 0 3px 0 rgba(110, 93, 84, 0.5);
+            transform: translateY(3px);
+        }
+
+        /* 貓肉球小點綴 */
+        .paw-dots {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 3px;
+            opacity: 0.75;
+        }
+
+        .paw-dots span {
+            width: 6px;
+            height: 6px;
+            background-color: var(--border-brown);
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .paw-dots span:nth-child(2) {
+            transform: translateY(-2px);
+        }
+
+        /* 1. 【開始】按鈕：左側最大圓形（對應附圖左中位置） */
+        .btn-start {
+            width: 126px;
+            height: 126px;
+            left: 4%;
+            top: 26px;
+            background-color: var(--primary-mint);
+            font-size: 1.55rem;
+        }
+
+        .btn-start:hover:not(:disabled) {
+            background-color: #77CBA9;
+        }
+
+        /* 2. 【暫停】按鈕：右上中大圓形（對應附圖右上位置） */
+        .btn-pause {
+            width: 108px;
+            height: 104px;
+            right: 6%;
+            top: 4px;
+            background-color: var(--warm-yellow);
+            font-size: 1.3rem;
+        }
+
+        .btn-pause:hover:not(:disabled) {
+            background-color: #FAD77B;
+        }
+
+        /* 3. 【結束】按鈕：中下橢圓形（對應附圖中下位置） */
+        .btn-stop {
+            width: 94px;
+            height: 112px;
+            left: 44%;
+            bottom: 4px;
+            background-color: var(--soft-peach);
+            font-size: 1.25rem;
+        }
+
+        .btn-stop:hover:not(:disabled) {
+            background-color: #FFA59F;
+        }
+
+        /* 4. 【歸零】按鈕：右下較小圓形（對應附圖右下位置） */
+        .btn-reset {
+            width: 78px;
+            height: 82px;
+            right: 2%;
+            bottom: 36px;
+            background-color: var(--sky-blue);
+            font-size: 1.05rem;
+        }
+
+        .btn-reset:hover:not(:disabled) {
+            background-color: #8EC6FF;
+        }
+
+        /* 底部貓尾巴裝飾 */
+        .cat-tail {
+            position: absolute;
+            bottom: -18px;
+            right: 45px;
+            width: 70px;
+            height: 22px;
+            background-color: var(--bg-cream);
+            border: 4px solid var(--border-brown);
+            border-top: none;
+            border-radius: 0 0 30px 30px;
+            z-index: -1;
+        }
+
+        /* 狀態操作提示訊息條 */
+        .hint-toast {
+            margin-top: 16px;
+            font-size: 0.8rem;
+            color: var(--text-light-brown);
+            text-align: center;
+            min-height: 1.2em;
+        }
+
+        @media (max-width: 370px) {
+            .stopwatch-device {
+                padding: 36px 18px 32px;
+            }
+            .btn-start {
+                width: 112px;
+                height: 112px;
+                left: 2%;
+                font-size: 1.4rem;
+            }
+            .btn-pause {
+                width: 96px;
+                height: 94px;
+                right: 4%;
+                font-size: 1.15rem;
+            }
+            .btn-stop {
+                width: 84px;
+                height: 102px;
+                left: 41%;
+                font-size: 1.15rem;
+            }
+            .btn-reset {
+                width: 70px;
+                height: 74px;
+                right: 1%;
+                font-size: 0.95rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <main class="stopwatch-device" aria-label="可愛貓咪碼錶">
+        <!-- 貓耳朵 -->
+        <div class="cat-ear left"></div>
+        <div class="cat-ear right"></div>
+
+        <!-- 頂部貓咪表情與目前狀態 -->
+        <div class="cat-header">
+            <div id="catFace" class="cat-face-wrapper" aria-hidden="true">
+                <!-- 可愛貓臉 SVG -->
+                <svg viewBox="0 0 120 80" width="100%" height="100%">
+                    <!-- 鬍鬚 -->
+                    <line x1="12" y1="44" x2="30" y2="47" stroke="#6E5D54" stroke-width="3" stroke-linecap="round"/>
+                    <line x1="10" y1="54" x2="29" y2="54" stroke="#6E5D54" stroke-width="3" stroke-linecap="round"/>
+                    <line x1="90" y1="47" x2="108" y2="44" stroke="#6E5D54" stroke-width="3" stroke-linecap="round"/>
+                    <line x1="91" y1="54" x2="110" y2="54" stroke="#6E5D54" stroke-width="3" stroke-linecap="round"/>
+                    <!-- 腮紅 -->
+                    <ellipse cx="32" cy="54" rx="8" ry="5" fill="#FFB7B2" opacity="0.75"/>
+                    <ellipse cx="88" cy="54" rx="8" ry="5" fill="#FFB7B2" opacity="0.75"/>
+                    <!-- 眼睛 (依狀態切換) -->
+                    <g id="eyesIdle">
+                        <circle cx="42" cy="40" r="5" fill="#5A4A42"/>
+                        <circle cx="40.5" cy="38.5" r="1.8" fill="#FFFFFF"/>
+                        <circle cx="78" cy="40" r="5" fill="#5A4A42"/>
+                        <circle cx="76.5" cy="38.5" r="1.8" fill="#FFFFFF"/>
+                    </g>
+                    <g id="eyesRunning" style="display:none;">
+                        <path d="M 35 42 Q 42 33 49 42" fill="none" stroke="#5A4A42" stroke-width="3.5" stroke-linecap="round"/>
+                        <path d="M 71 42 Q 78 33 85 42" fill="none" stroke="#5A4A42" stroke-width="3.5" stroke-linecap="round"/>
+                    </g>
+                    <g id="eyesPaused" style="display:none;">
+                        <line x1="36" y1="41" x2="48" y2="41" stroke="#5A4A42" stroke-width="3.5" stroke-linecap="round"/>
+                        <line x1="72" y1="41" x2="84" y2="41" stroke="#5A4A42" stroke-width="3.5" stroke-linecap="round"/>
+                    </g>
+                    <!-- 小鼻子與貓嘴 -->
+                    <polygon points="56,47 64,47 60,52" fill="#FF9E99"/>
+                    <path d="M 52 56 Q 56 61 60 55 Q 64 61 68 56" fill="none" stroke="#5A4A42" stroke-width="3" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <div id="statusBadge" class="status-badge">準備就緒 · 喵～</div>
+        </div>
+
+        <!-- 時間顯示螢幕 -->
+        <section class="display-screen" aria-live="polite">
+            <div id="timeDisplay" class="time-text">00:00:00</div>
+            <div class="time-labels">
+                <span>分 MIN</span>
+                <span>秒 SEC</span>
+                <span>百分秒 CS</span>
+            </div>
+        </section>
+
+        <!-- 按鈕控制區（依照 Wireframe 排版與 Flowchart 狀態邏輯） -->
+        <section class="controls-area" aria-label="碼錶控制按鈕">
+            <button id="btnStart" class="paw-btn btn-start" type="button">
+                <div class="paw-dots"><span></span><span></span><span></span></div>
+                <span>開始</span>
+            </button>
+
+            <button id="btnPause" class="paw-btn btn-pause" type="button" disabled>
+                <div class="paw-dots"><span></span><span></span><span></span></div>
+                <span>暫停</span>
+            </button>
+
+            <button id="btnStop" class="paw-btn btn-stop" type="button" disabled>
+                <div class="paw-dots"><span></span><span></span><span></span></div>
+                <span>結束</span>
+            </button>
+
+            <button id="btnReset" class="paw-btn btn-reset" type="button" disabled>
+                <div class="paw-dots"><span></span><span></span><span></span></div>
+                <span>歸零</span>
+            </button>
+        </section>
+
+        <p id="hintText" class="hint-toast">點擊「開始」啟動貓咪計時器</p>
+
+        <!-- 貓尾巴 -->
+        <div class="cat-tail"></div>
+    </main>
+
+    <script>
+        /**
+         * 狀態機定義（完全對應使用者的 Flowchart 操作流程）：
+         * 1. IDLE (進入首頁 / 歸零後):
+         *    - 可操作：[開始] -> 進入 RUNNING
+         * 2. RUNNING (開始計時中):
+         *    - 可操作：[暫停] -> 進入 PAUSED
+         *    - 可操作：[結束] -> 進入 STOPPED
+         * 3. PAUSED (暫停計時中):
+         *    - 可操作：[開始] (繼續計時) -> 進入 RUNNING
+         * 4. STOPPED (結束計時):
+         *    - 可操作：[歸零] -> 進入 IDLE (數字歸零)
+         */
+        const STATE = {
+            IDLE: 'IDLE',
+            RUNNING: 'RUNNING',
+            PAUSED: 'PAUSED',
+            STOPPED: 'STOPPED'
+        };
+
+        let currentState = STATE.IDLE;
+        let startTime = 0;
+        let elapsedTime = 0;
+        let timerInterval = null;
+
+        // DOM 元素參照
+        const timeDisplay = document.getElementById('timeDisplay');
+        const statusBadge = document.getElementById('statusBadge');
+        const hintText = document.getElementById('hintText');
+        const catFace = document.getElementById('catFace');
+        const eyesIdle = document.getElementById('eyesIdle');
+        const eyesRunning = document.getElementById('eyesRunning');
+        const eyesPaused = document.getElementById('eyesPaused');
+
+        const btnStart = document.getElementById('btnStart');
+        const btnPause = document.getElementById('btnPause');
+        const btnStop = document.getElementById('btnStop');
+        const btnReset = document.getElementById('btnReset');
+
+        // 格式化時間為 MM:SS:CS (分:秒:百分之一秒)
+        function formatTime(ms) {
+            const totalCentiseconds = Math.floor(ms / 10);
+            const minutes = Math.floor(totalCentiseconds / 6000);
+            const seconds = Math.floor((totalCentiseconds % 6000) / 100);
+            const centiseconds = totalCentiseconds % 100;
+
+            const mm = String(minutes).padStart(2, '0');
+            const ss = String(seconds).padStart(2, '0');
+            const cs = String(centiseconds).padStart(2, '0');
+
+            return `${mm}:${ss}:${cs}`;
+        }
+
+        // 更新畫面顯示時間
+        function updateDisplay() {
+            const now = performance.now();
+            const currentElapsed = elapsedTime + (now - startTime);
+            timeDisplay.textContent = formatTime(currentElapsed);
+        }
+
+        // 切換貓咪表情與動畫
+        function updateCatExpression(state) {
+            eyesIdle.style.display = 'none';
+            eyesRunning.style.display = 'none';
+            eyesPaused.style.display = 'none';
+            catFace.classList.remove('bouncing');
+
+            if (state === STATE.RUNNING) {
+                eyesRunning.style.display = 'block';
+                catFace.classList.add('bouncing');
+            } else if (state === STATE.PAUSED) {
+                eyesPaused.style.display = 'block';
+            } else {
+                eyesIdle.style.display = 'block';
+            }
+        }
+
+        // 根據 Flowchart 嚴格控制各階段可點擊的按鈕與提示文字
+        function setState(newState) {
+            currentState = newState;
+            updateCatExpression(newState);
+
+            // 重置所有狀態樣式
+            statusBadge.className = 'status-badge';
+            btnStart.disabled = true;
+            btnPause.disabled = true;
+            btnStop.disabled = true;
+            btnReset.disabled = true;
+
+            switch (newState) {
+                case STATE.IDLE:
+                    btnStart.disabled = false;
+                    statusBadge.textContent = '準備就緒 · 喵～';
+                    hintText.textContent = '點擊「開始」啟動貓咪計時器';
+                    break;
+
+                case STATE.RUNNING:
+                    btnPause.disabled = false;
+                    btnStop.disabled = false;
+                    statusBadge.classList.add('running');
+                    statusBadge.textContent = '努力計時中... 🐾';
+                    hintText.textContent = '可點擊「暫停」休息一下，或「結束」停止計時';
+                    break;
+
+                case STATE.PAUSED:
+                    btnStart.disabled = false;
+                    statusBadge.classList.add('paused');
+                    statusBadge.textContent = '暫停計時中 · 呼嚕嚕';
+                    hintText.textContent = '點擊「開始」即可從目前時間繼續計時';
+                    break;
+
+                case STATE.STOPPED:
+                    btnReset.disabled = false;
+                    statusBadge.classList.add('stopped');
+                    statusBadge.textContent = '計時已結束 ✨';
+                    hintText.textContent = '點擊「歸零」將數字恢復為 00:00:00';
+                    break;
+            }
+        }
+
+        // 流程 A / E -> B -> C：點擊開始 / 繼續計時
+        btnStart.addEventListener('click', () => {
+            if (currentState !== STATE.IDLE && currentState !== STATE.PAUSED) return;
+
+            startTime = performance.now();
+            timerInterval = setInterval(updateDisplay, 16); // 約 60fps 順暢更新
+            setState(STATE.RUNNING);
+        });
+
+        // 流程 C -> D -> E：點擊暫停計時
+        btnPause.addEventListener('click', () => {
+            if (currentState !== STATE.RUNNING) return;
+
+            clearInterval(timerInterval);
+            elapsedTime += performance.now() - startTime;
+            timeDisplay.textContent = formatTime(elapsedTime);
+            setState(STATE.PAUSED);
+        });
+
+        // 流程 C -> F -> G：點擊結束計時
+        btnStop.addEventListener('click', () => {
+            if (currentState !== STATE.RUNNING) return;
+
+            clearInterval(timerInterval);
+            elapsedTime += performance.now() - startTime;
+            timeDisplay.textContent = formatTime(elapsedTime);
+            setState(STATE.STOPPED);
+        });
+
+        // 流程 G -> H -> I：點擊歸零
+        btnReset.addEventListener('click', () => {
+            if (currentState !== STATE.STOPPED) return;
+
+            clearInterval(timerInterval);
+            startTime = 0;
+            elapsedTime = 0;
+            timeDisplay.textContent = '00:00:00';
+            setState(STATE.IDLE);
+        });
+
+        // 初始化首頁狀態 (A)
+        setState(STATE.IDLE);
+    </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"480c9d8468c44ad3bed3c74fbcc6d6f3","r":1,"spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
+
+

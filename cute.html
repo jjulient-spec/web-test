@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<!--
+Created using JS Bin
+http://jsbin.com
+
+Copyright (c) 2026 by anonymous (http://jsbin.com/hecevejasi/3/edit)
+
+Released under the MIT license: http://jsbin.mit-license.org
+-->
+<meta name="robots" content="noindex">
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>俏皮風碼錶 - Playful Stopwatch</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入活潑俏皮字型 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+TC:wght@700;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'playful': ['"Fredoka"', '"Noto Sans TC"', 'sans-serif'],
+                    },
+                    colors: {
+                        'pop-yellow': '#FFE66D',
+                        'pop-coral': '#FF6B6B',
+                        'pop-mint': '#4ECDC4',
+                        'pop-blue': '#45B7D1',
+                        'pop-purple': '#A06CD5',
+                        'ink-dark': '#1E1E24',
+                    },
+                    animation: {
+                        'bounce-slow': 'bounceSlow 2.5s infinite',
+                        'wiggle-fast': 'wiggleFast 0.4s ease-in-out',
+                        'spin-slow': 'spin 8s linear infinite',
+                    },
+                    keyframes: {
+                        bounceSlow: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-6px)' },
+                        },
+                        wiggleFast: {
+                            '0%, 100%': { transform: 'rotate(0deg) scale(1)' },
+                            '25%': { transform: 'rotate(-6deg) scale(1.06)' },
+                            '75%': { transform: 'rotate(6deg) scale(1.06)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 俏皮波點與斜紋活潑背景 */
+        body {
+            background-color: #FFFDF5;
+            background-image: 
+                radial-gradient(#FF6B6B 2px, transparent 2px),
+                radial-gradient(#4ECDC4 2px, #FFFDF5 2px);
+            background-size: 48px 48px;
+            background-position: 0 0, 24px 24px;
+            font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 新普普風 (Neo-Brutalism) 俏皮立體按鈕 */
+        .playful-btn {
+            transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 4px 6px 0px #1E1E24;
+        }
+        .playful-btn:hover:not(:disabled) {
+            transform: translate(-2px, -2px) rotate(-1.5deg);
+            box-shadow: 6px 8px 0px #1E1E24;
+        }
+        .playful-btn:active:not(:disabled) {
+            transform: translate(3px, 4px) rotate(1deg);
+            box-shadow: 1px 2px 0px #1E1E24;
+        }
+        .playful-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            transform: translate(2px, 3px);
+            box-shadow: 2px 3px 0px #1E1E24;
+            filter: grayscale(65%);
+        }
+
+        /* 數字等寬對齊 */
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* 數字文字立體描邊效果，確保在照片背景上依然超清晰 */
+        .timer-text-shadow {
+            text-shadow: 
+                3px 3px 0px #1E1E24,
+                -1.5px -1.5px 0px #1E1E24,  
+                1.5px -1.5px 0px #1E1E24,
+                -1.5px 1.5px 0px #1E1E24,
+                1.5px 1.5px 0px #1E1E24;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 text-ink-dark">
+
+    <!-- 主容器：參考 Wireframe 圓角直立外框 -->
+    <main class="relative w-full max-w-[390px] my-4">
+        
+        <!-- 俏皮漂浮貼紙裝飾 (左上星星 & 右上閃電) -->
+        <div class="absolute -top-5 -left-3 z-20 bg-pop-yellow border-[3px] border-ink-dark rounded-full px-3 py-1 font-black text-xs shadow-[3px_3px_0px_#1E1E24] -rotate-12 animate-bounce-slow">
+            ⚡ GO! GO!
+        </div>
+        <div class="absolute -top-4 -right-2 z-20 bg-pop-coral text-white border-[3px] border-ink-dark rounded-2xl px-2.5 py-1 font-black text-xs shadow-[3px_3px_0px_#1E1E24] rotate-12">
+            ★ TIME!
+        </div>
+
+        <!-- 碼錶主機身卡片 (Wireframe 外層大圓角框) -->
+        <div class="relative z-10 bg-white border-[4px] border-ink-dark rounded-[3rem] p-6 sm:p-7 shadow-[10px_12px_0px_#1E1E24]">
+            
+            <!-- 頂部狀態標籤與更換照片小按鈕 -->
+            <div class="flex items-center justify-between mb-3 px-1">
+                <div class="flex items-center gap-2 bg-pop-yellow/60 border-2 border-ink-dark rounded-full px-3 py-0.5">
+                    <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-ink-dark inline-block"></span>
+                    <span id="status-text" class="text-xs font-black tracking-wide">準備好開跑囉！</span>
+                </div>
+                
+                <!-- 允許使用者若本地路徑未顯示時可一鍵更換背景照 -->
+                <label for="bg-upload" class="cursor-pointer bg-pop-blue/20 hover:bg-pop-blue/40 border-2 border-ink-dark rounded-full px-2.5 py-0.5 text-[11px] font-black flex items-center gap-1 transition-transform active:scale-95" title="更換上方背景圖檔">
+                    <span>🖼️ 換背景</span>
+                    <input id="bg-upload" type="file" accept="image/*" class="hidden">
+                </label>
+            </div>
+
+            <!-- 頂部矩形計時區塊：放大高度並完整直接呈現 photo.jpg，數字移至右下半側 -->
+            <div class="relative h-64 sm:h-72 w-full border-[3.5px] border-ink-dark rounded-2xl mb-6 overflow-hidden shadow-[4px_4px_0px_#1E1E24] bg-pop-yellow group">
+                
+                <!-- 背景圖片 photo.jpg：直接完整呈現，無全幅遮罩遮擋人像 -->
+                <img id="header-bg-img" 
+                     src="photo.jpg" 
+                     alt="上方背景照片" 
+                     onerror="this.style.display='none'; document.getElementById('fallback-pattern').classList.remove('hidden');"
+                     class="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105">
+                
+                <!-- 若環境中無 photo.jpg 檔案時的俏皮幾何備援背景 -->
+                <div id="fallback-pattern" class="hidden absolute inset-0 bg-gradient-to-br from-[#FF6B6B] via-[#FFE66D] to-[#4ECDC4] opacity-90"></div>
+
+                <!-- 僅在右下角局部增加柔和漸層，確保數字清晰且不遮擋照片畫面 -->
+                <div class="absolute inset-0 bg-gradient-to-tl from-black/50 via-transparent to-transparent pointer-events-none"></div>
+
+                <!-- 計時數字疊加層：對齊計時框的右下半側 -->
+                <div class="absolute inset-0 flex flex-col items-end justify-end p-4 sm:p-5">
+                    <div id="time-display" class="text-white timer-text-shadow text-4xl sm:text-[2.75rem] font-bold tracking-tight tabular-nums leading-none">
+                        00:00:00
+                    </div>
+                    <!-- 單位標籤膠囊 -->
+                    <div class="mt-2 flex gap-2.5 bg-white/95 border-2 border-ink-dark rounded-full px-3 py-0.5 text-[10px] font-black tracking-widest text-ink-dark shadow-[2px_2px_0px_#1E1E24]">
+                        <span>MIN 分</span>
+                        <span>•</span>
+                        <span>SEC 秒</span>
+                        <span>•</span>
+                        <span>MS 毫秒</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 下方四顆錯落按鈕區：完全依據 Wireframe 位置與大小比例設計 -->
+            <div class="relative h-[275px] w-full mx-auto">
+                
+                <!-- 1. 左側大圓形按鈕：【開始】 / 【繼續】 -->
+                <button id="btn-start" type="button"
+                    class="playful-btn absolute left-0 top-6 w-36 h-36 rounded-full bg-pop-mint hover:bg-[#3de0d5] border-[3.5px] border-ink-dark flex flex-col items-center justify-center cursor-pointer">
+                    <span id="btn-start-icon" class="text-2xl mb-0.5">🚀</span>
+                    <span id="btn-start-label" class="text-2xl font-black tracking-wider text-ink-dark">開始</span>
+                    <span class="text-[10px] font-black uppercase tracking-widest text-ink-dark/70">START</span>
+                </button>
+
+                <!-- 2. 右上方橫橢圓按鈕：【暫停】 -->
+                <button id="btn-pause" type="button" disabled
+                    class="playful-btn absolute right-0 top-0 w-36 h-24 rounded-[50%] bg-pop-yellow hover:bg-[#ffdf4d] border-[3.5px] border-ink-dark flex flex-col items-center justify-center cursor-pointer">
+                    <span class="text-xl font-black tracking-wider text-ink-dark">暫停</span>
+                    <span class="text-[10px] font-black tracking-widest text-ink-dark/70">PAUSE</span>
+                </button>
+
+                <!-- 3. 中下方偏右直橢圓按鈕：【結束】 -->
+                <button id="btn-stop" type="button" disabled
+                    class="playful-btn absolute left-[38%] bottom-0 w-28 h-36 rounded-[50%] bg-pop-coral hover:bg-[#ff5252] border-[3.5px] border-ink-dark flex flex-col items-center justify-center cursor-pointer">
+                    <span class="text-xl font-black tracking-wider text-white drop-shadow-[1px_1px_0px_#1E1E24]">結束</span>
+                    <span class="text-[10px] font-black tracking-widest text-white/90">STOP</span>
+                </button>
+
+                <!-- 4. 右下方圓形按鈕：【歸零】 -->
+                <button id="btn-reset" type="button" disabled
+                    class="playful-btn absolute right-0 bottom-6 w-24 h-24 rounded-full bg-pop-blue hover:bg-[#32a8c4] border-[3.5px] border-ink-dark flex flex-col items-center justify-center cursor-pointer">
+                    <span class="text-lg font-black tracking-wider text-ink-dark">歸零</span>
+                    <span class="text-[10px] font-black tracking-widest text-ink-dark/70">RESET</span>
+                </button>
+
+            </div>
+
+            <!-- 底部操作流程提示與俏皮音效開關 -->
+            <div class="mt-5 pt-3 border-t-[3px] border-dotted border-ink-dark/25 flex items-center justify-between text-xs font-black">
+                <span id="flow-hint" class="text-ink-dark/80 truncate pr-2">👉 點擊「開始」啟動計時</span>
+                <button id="btn-sound" type="button" class="shrink-0 flex items-center gap-1 px-3 py-1 rounded-full bg-pop-purple text-white border-2 border-ink-dark shadow-[2px_2px_0px_#1E1E24] active:translate-y-0.5 cursor-pointer">
+                    <span id="sound-icon">🔊</span>
+                    <span>音效</span>
+                </button>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        /**
+         * 俏皮風碼錶控制邏輯
+         * 完全對應 Mermaid 操作流程圖：
+         * A(進入首頁) -> IDLE
+         * B[點擊開始] -> C[開始計時] (RUNNING)
+         * C --開始計時到暫停計時--> D[點擊暫停計時] -> E[暫停計時] (PAUSED)
+         * E --暫停計時到繼續計時--> B[點擊開始/繼續] -> C[開始計時]
+         * C --開始計時到結束計時--> F[點擊結束計時] -> G[結束計時] (STOPPED)
+         * G --結束計時到數字歸零--> H[點擊歸零] -> I(歸零 / 回到 IDLE)
+         */
+
+        const STATES = {
+            IDLE: 'IDLE',       // A / I: 進入首頁 / 歸零
+            RUNNING: 'RUNNING', // C: 開始計時
+            PAUSED: 'PAUSED',   // E: 暫停計時
+            STOPPED: 'STOPPED'  // G: 結束計時
+        };
+
+        let currentState = STATES.IDLE;
+        let startTime = 0;
+        let elapsedTime = 0;
+        let animationFrameId = null;
+        let soundEnabled = true;
+
+        // DOM 元件
+        const timeDisplay = document.getElementById('time-display');
+        const statusDot = document.getElementById('status-dot');
+        const statusText = document.getElementById('status-text');
+        const flowHint = document.getElementById('flow-hint');
+
+        const btnStart = document.getElementById('btn-start');
+        const btnStartIcon = document.getElementById('btn-start-icon');
+        const btnStartLabel = document.getElementById('btn-start-label');
+        const btnPause = document.getElementById('btn-pause');
+        const btnStop = document.getElementById('btn-stop');
+        const btnReset = document.getElementById('btn-reset');
+        const btnSound = document.getElementById('btn-sound');
+        const soundIcon = document.getElementById('sound-icon');
+        const bgUpload = document.getElementById('bg-upload');
+        const headerBgImg = document.getElementById('header-bg-img');
+        const fallbackPattern = document.getElementById('fallback-pattern');
+
+        // 允許使用者即時上傳更換上方背景照片
+        bgUpload.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    headerBgImg.src = event.target.result;
+                    headerBgImg.style.display = 'block';
+                    fallbackPattern.classList.add('hidden');
+                    playPopSound('reset');
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Web Audio API 俏皮泡泡按鍵音效
+        let audioCtx = null;
+        function playPopSound(type = 'start') {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                const osc = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                osc.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+
+                if (type === 'start') {
+                    // 活力上揚音
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
+                    gainNode.gain.setValueAtTime(0.2, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
+                    osc.start(now);
+                    osc.stop(now + 0.14);
+                } else if (type === 'pause') {
+                    // 俏皮雙音
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(600, now);
+                    osc.frequency.setValueAtTime(480, now + 0.07);
+                    gainNode.gain.setValueAtTime(0.18, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                } else if (type === 'stop') {
+                    // 終止滑音
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.exponentialRampToValueAtTime(220, now + 0.2);
+                    gainNode.gain.setValueAtTime(0.12, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+                    osc.start(now);
+                    osc.stop(now + 0.22);
+                } else if (type === 'reset') {
+                    // 清脆啵一聲
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(750, now);
+                    osc.frequency.exponentialRampToValueAtTime(1100, now + 0.09);
+                    gainNode.gain.setValueAtTime(0.18, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                    osc.start(now);
+                    osc.stop(now + 0.1);
+                }
+            } catch (e) {
+                // 忽略音訊權限限制
+            }
+        }
+
+        // 格式化時間為 MM:SS:CS (分:秒:毫秒)
+        function formatTime(ms) {
+            const totalCentiseconds = Math.floor(ms / 10);
+            const centiseconds = totalCentiseconds % 100;
+            const totalSeconds = Math.floor(totalCentiseconds / 100);
+            const seconds = totalSeconds % 60;
+            const minutes = Math.floor(totalSeconds / 60);
+
+            const pad = (num) => String(num).padStart(2, '0');
+            return `${pad(minutes)}:${pad(seconds)}:${pad(centiseconds)}`;
+        }
+
+        // 高精準度計時迴圈
+        function updateTimer() {
+            if (currentState !== STATES.RUNNING) return;
+            const now = performance.now();
+            elapsedTime = now - startTime;
+            timeDisplay.textContent = formatTime(elapsedTime);
+            animationFrameId = requestAnimationFrame(updateTimer);
+        }
+
+        // 數位板彈跳回饋動畫
+        function bounceDisplay() {
+            timeDisplay.classList.remove('animate-wiggle-fast');
+            void timeDisplay.offsetWidth; // 觸發重繪
+            timeDisplay.classList.add('animate-wiggle-fast');
+        }
+
+        // 依據流程圖更新 UI 與按鈕狀態
+        function updateUIState(newState) {
+            currentState = newState;
+            bounceDisplay();
+
+            switch (currentState) {
+                case STATES.IDLE:
+                    // A / I: 進入首頁 & 歸零狀態 -> 僅「開始」可點擊
+                    btnStart.disabled = false;
+                    btnStartIcon.textContent = '🚀';
+                    btnStartLabel.textContent = '開始';
+                    btnPause.disabled = true;
+                    btnStop.disabled = true;
+                    btnReset.disabled = true;
+
+                    statusDot.className = 'w-2.5 h-2.5 rounded-full bg-ink-dark inline-block';
+                    statusText.textContent = '準備好開跑囉！';
+                    flowHint.textContent = '👉 點擊「開始」啟動計時';
+                    break;
+
+                case STATES.RUNNING:
+                    // C: 開始計時 -> 可點擊「暫停」或「結束」
+                    btnStart.disabled = true;
+                    btnStartIcon.textContent = '⚡';
+                    btnStartLabel.textContent = '計時中';
+                    btnPause.disabled = false;
+                    btnStop.disabled = false;
+                    btnReset.disabled = true;
+
+                    statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping inline-block';
+                    statusText.textContent = '全速計時中！';
+                    flowHint.textContent = '👉 可點「暫停」或「結束」';
+                    break;
+
+                case STATES.PAUSED:
+                    // E: 暫停計時 -> 可點擊「繼續」(回到 B->C)，亦可直接「結束」
+                    btnStart.disabled = false;
+                    btnStartIcon.textContent = '▶️';
+                    btnStartLabel.textContent = '繼續';
+                    btnPause.disabled = true;
+                    btnStop.disabled = false;
+                    btnReset.disabled = true;
+
+                    statusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 inline-block';
+                    statusText.textContent = '暫停休息一下～';
+                    flowHint.textContent = '👉 點擊「繼續」接續計時';
+                    break;
+
+                case STATES.STOPPED:
+                    // G: 結束計時 -> 鎖定最終時間，僅「歸零」可點擊
+                    btnStart.disabled = true;
+                    btnStartIcon.textContent = '🏁';
+                    btnStartLabel.textContent = '開始';
+                    btnPause.disabled = true;
+                    btnStop.disabled = true;
+                    btnReset.disabled = false;
+
+                    statusDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 inline-block';
+                    statusText.textContent = '計時結束！';
+                    flowHint.textContent = '👉 點擊「歸零」重新開始';
+                    break;
+            }
+        }
+
+        // 1. 點擊【開始】/【繼續】 (流程 B -> C)
+        btnStart.addEventListener('click', () => {
+            if (currentState === STATES.IDLE || currentState === STATES.PAUSED) {
+                playPopSound('start');
+                startTime = performance.now() - elapsedTime;
+                updateUIState(STATES.RUNNING);
+                animationFrameId = requestAnimationFrame(updateTimer);
+            }
+        });
+
+        // 2. 點擊【暫停】 (流程 C -> D -> E)
+        btnPause.addEventListener('click', () => {
+            if (currentState === STATES.RUNNING) {
+                playPopSound('pause');
+                cancelAnimationFrame(animationFrameId);
+                updateUIState(STATES.PAUSED);
+            }
+        });
+
+        // 3. 點擊【結束】 (流程 C/E -> F -> G)
+        btnStop.addEventListener('click', () => {
+            if (currentState === STATES.RUNNING || currentState === STATES.PAUSED) {
+                playPopSound('stop');
+                cancelAnimationFrame(animationFrameId);
+                updateUIState(STATES.STOPPED);
+            }
+        });
+
+        // 4. 點擊【歸零】 (流程 G -> H -> I)
+        btnReset.addEventListener('click', () => {
+            if (currentState === STATES.STOPPED) {
+                playPopSound('reset');
+                cancelAnimationFrame(animationFrameId);
+                elapsedTime = 0;
+                startTime = 0;
+                timeDisplay.textContent = '00:00:00';
+                updateUIState(STATES.IDLE);
+            }
+        });
+
+        // 音效開關
+        btnSound.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            soundIcon.textContent = soundEnabled ? '🔊' : '🔇';
+            if (soundEnabled) playPopSound('reset');
+        });
+
+        // 初始化進入首頁 (A)
+        updateUIState(STATES.IDLE);
+    </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"480c9d8468c44ad3bed3c74fbcc6d6f3","r":1,"spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
