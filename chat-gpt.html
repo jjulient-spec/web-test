@@ -1,251 +1,460 @@
+
 <!DOCTYPE html>
+<!--
+Created using JS Bin
+http://bin.webduino.io
+
+Copyright (c) 2026 by anonymous (http://bin.webduino.io/quru/2/edit)
+
+Released under the MIT license: http://jsbin.mit-license.org
+-->
+<meta name="robots" content="noindex">
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101c2b">
-<title>STOPWATCH｜碼錶</title>
+<title>和風碼錶</title>
+
 <style>
-  :root {
-    --navy: #101c2b;
-    --panel: #18283a;
-    --panel-2: #22364c;
-    --text: #f7f8fa;
-    --muted: #aab8c8;
-    --green: #16834a;
-    --amber: #b7791f;
-    --red: #a94442;
-    --slate: #475569;
+:root {
+  --ink: #243b5a;
+  --muted-ink: #52647a;
+  --paper: #fbf8f0;
+  --red: #a7443d;
+  --gold: #b79a62;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse at 18% 15%, rgba(183,154,98,.10), transparent 34%),
+    radial-gradient(ellipse at 85% 82%, rgba(167,68,61,.07), transparent 32%),
+    repeating-linear-gradient(0deg, rgba(36,59,90,.018) 0px, rgba(36,59,90,.018) 1px, transparent 1px, transparent 5px),
+    var(--paper);
+  font-family: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+}
+
+.frame {
+  width: min(100%, 510px);
+  min-height: min(820px, calc(100vh - 44px));
+  padding: clamp(28px, 6vw, 54px) clamp(22px, 5vw, 42px);
+  border: 1.5px solid var(--ink);
+  border-radius: 78px;
+  background: rgba(255,253,248,.72);
+  box-shadow: 0 12px 35px rgba(36,59,90,.07),
+              inset 0 0 0 7px rgba(183,154,98,.07);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  letter-spacing: .38em;
+  font-size: 12px;
+  color: var(--muted-ink);
+}
+
+h1 {
+  font-weight: 500;
+  font-size: 25px;
+  letter-spacing: .22em;
+  margin: 0 0 32px;
+}
+
+.display {
+  width: min(100%, 340px);
+  min-height: 116px;
+  border: 1.5px solid var(--ink);
+  display: grid;
+  place-items: center;
+  background: rgba(255,255,255,.68);
+  margin: 0 auto 32px;
+  padding: 12px 8px;
+}
+
+#time {
+  font-family: "Times New Roman", "Noto Serif TC", serif;
+  font-size: clamp(42px, 10vw, 62px);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.045em;
+  color: #111820;
+  white-space: nowrap;
+}
+
+.status {
+  margin-top: 8px;
+  min-height: 20px;
+  font-size: 13px;
+  letter-spacing: .12em;
+  color: var(--muted-ink);
+}
+
+.controls {
+  width: 100%;
+  max-width: 410px;
+  flex: 1;
+  min-height: 330px;
+  display: grid;
+  grid-template-columns: 1.18fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 18px 20px;
+  align-items: center;
+  justify-items: center;
+}
+
+button {
+  appearance: none;
+  border: 1.4px solid var(--ink);
+  color: #182b43;
+  background: rgba(255,255,255,.35);
+  font: inherit;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background .18s ease,
+              transform .18s ease,
+              box-shadow .18s ease,
+              opacity .18s ease;
+}
+
+button:hover:not(:disabled) {
+  background: #f2ecdf;
+  box-shadow: 0 5px 14px rgba(36,59,90,.10);
+  transform: translateY(-2px);
+}
+
+button:active:not(:disabled) {
+  transform: scale(.97);
+}
+
+button:focus-visible {
+  outline: 3px solid rgba(167,68,61,.35);
+  outline-offset: 4px;
+}
+
+button:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+}
+
+#start {
+  width: min(100%, 205px);
+  aspect-ratio: 1 / .82;
+  border-radius: 50%;
+  font-size: clamp(36px, 8vw, 54px);
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+}
+
+#pause {
+  width: min(100%, 185px);
+  aspect-ratio: 1 / .78;
+  border-radius: 50%;
+  font-size: clamp(30px, 7vw, 43px);
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  align-self: end;
+  margin-bottom: 8px;
+}
+
+#stop {
+  width: min(100%, 150px);
+  aspect-ratio: .78 / 1;
+  border-radius: 50%;
+  font-size: clamp(30px, 7vw, 43px);
+  grid-column: 1;
+  grid-row: 2;
+  justify-self: end;
+  align-self: start;
+  margin-left: 12;
+}
+
+#reset {
+  width: min(100%, 112px);
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  font-size: clamp(25px, 6vw, 36px);
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: end;
+  align-self: center;
+  margin-top: 8px;
+  border-color: var(--red);
+  color: #843a35;
+}
+
+.seal {
+  position: absolute;
+  right: 26px;
+  bottom: 25px;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(167,68,61,.65);
+  color: var(--red);
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  transform: rotate(-9deg);
+  opacity: .72;
+}
+
+.hint {
+  margin: 8px 0 0;
+  color: #697789;
+  font-size: 12px;
+  letter-spacing: .08em;
+  text-align: center;
+}
+
+@media (max-width: 390px) {
+  .frame {
+    border-radius: 55px;
+    padding-inline: 18px;
   }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    min-height: 100vh;
-    padding: 24px;
-    display: grid;
-    place-items: center;
-    background:
-      radial-gradient(circle at 15% 10%, rgba(70,103,135,.25), transparent 34%),
-      radial-gradient(circle at 90% 90%, rgba(183,121,31,.12), transparent 30%),
-      #0b1420;
-    color: var(--text);
-    font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
-  }
-  .app {
-    width: min(100%, 620px);
-    border: 1px solid rgba(194,211,230,.22);
-    border-radius: 28px;
-    padding: clamp(24px, 5vw, 42px);
-    background: linear-gradient(155deg, rgba(29,47,67,.98), rgba(16,28,43,.98));
-    box-shadow: 0 24px 70px rgba(0,0,0,.42), inset 0 1px rgba(255,255,255,.06);
-  }
-  header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 28px;
-  }
-  .brand { display: flex; align-items: center; gap: 12px; }
-  .mark {
-    width: 42px; height: 42px; border-radius: 13px;
-    display: grid; place-items: center;
-    background: linear-gradient(145deg, #34516e, #20364d);
-    border: 1px solid rgba(255,255,255,.13);
-    font-size: 21px;
-  }
-  h1 { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: .12em; }
-  .subtitle { margin-top: 4px; color: var(--muted); font-size: 11px; letter-spacing: .18em; }
-  .state {
-    display: inline-flex; align-items: center; gap: 8px;
-    color: #c5d2df; font-size: 12px; letter-spacing: .08em;
-    border: 1px solid rgba(197,210,223,.2);
-    border-radius: 999px; padding: 8px 12px;
-    white-space: nowrap;
-  }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: #7d8da0; }
-  .state.running .dot { background: #45d483; box-shadow: 0 0 10px #45d483; }
-  .state.paused .dot { background: #f0b64e; }
-  .timer-panel {
-    border-radius: 22px;
-    padding: 30px 14px 25px;
-    text-align: center;
-    background: linear-gradient(180deg, rgba(7,15,25,.72), rgba(14,25,38,.85));
-    border: 1px solid rgba(185,205,226,.18);
-    box-shadow: inset 0 2px 18px rgba(0,0,0,.25);
-  }
-  .timer-label { color: #8fa2b8; font-size: 11px; letter-spacing: .28em; margin-bottom: 13px; }
-  #time {
-    color: #fff;
-    font-family: "Roboto Mono", "Consolas", monospace;
-    font-size: clamp(48px, 11vw, 76px);
-    line-height: 1.1;
-    font-weight: 400;
-    letter-spacing: -.055em;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    text-shadow: 0 0 22px rgba(183,211,239,.12);
-  }
-  .unit { color: #8296ad; font-size: 11px; letter-spacing: .18em; margin-top: 13px; }
+
   .controls {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0,1fr));
-    gap: 13px;
-    margin-top: 24px;
+    gap: 12px;
+    min-height: 285px;
   }
-  button {
-    min-height: 64px;
-    border: 1px solid rgba(255,255,255,.13);
-    border-radius: 16px;
-    color: white;
-    font: inherit;
-    font-size: 17px;
-    font-weight: 600;
-    letter-spacing: .08em;
-    cursor: pointer;
-    display: flex; align-items: center; justify-content: center; gap: 11px;
-    box-shadow: 0 5px 14px rgba(0,0,0,.17);
-    transition: transform .16s ease, filter .16s ease, opacity .16s ease;
-    -webkit-tap-highlight-color: transparent;
+
+  #start { width: 95%; }
+  #pause { width: 95%; }
+  #stop { width: 78%; }
+  #reset { width: 90%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
   }
-  button:hover:not(:disabled) { filter: brightness(1.12); transform: translateY(-2px); }
-  button:active:not(:disabled) { transform: translateY(1px) scale(.99); }
-  button:focus-visible { outline: 3px solid rgba(255,255,255,.55); outline-offset: 3px; }
-  button:disabled { opacity: .34; cursor: not-allowed; box-shadow: none; }
-  .start { background: linear-gradient(145deg, #19985a, #116b40); }
-  .pause { background: linear-gradient(145deg, #c58a2d, #946017); }
-  .stop { background: linear-gradient(145deg, #b64d4a, #853735); }
-  .reset { background: linear-gradient(145deg, #53677d, #35485c); }
-  .symbol { font-size: 18px; line-height: 1; }
-  footer {
-    display: flex; justify-content: space-between; gap: 12px;
-    margin-top: 24px; padding-top: 17px;
-    border-top: 1px solid rgba(196,213,231,.12);
-    color: #8294a8; font-size: 11px; letter-spacing: .06em;
-  }
-  @media (max-width: 430px) {
-    body { padding: 13px; }
-    .app { padding: 22px 17px; border-radius: 23px; }
-    header { align-items: flex-start; }
-    .state { padding: 7px 9px; font-size: 10px; }
-    .controls { gap: 10px; }
-    button { min-height: 59px; font-size: 15px; }
-    #time { font-size: clamp(42px, 11vw, 58px); }
-    footer { flex-direction: column; text-align: center; }
-  }
-  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+}
 </style>
 </head>
+
 <body>
-<main class="app">
-  <header>
-    <div class="brand">
-      <div class="mark" aria-hidden="true">⏱</div>
-      <div>
-        <h1>碼錶計時器</h1>
-        <div class="subtitle">STOPWATCH · TIMEKEEPING</div>
+
+<main class="frame" aria-label="和風碼錶">
+
+  <p class="eyebrow">JAPANESE STYLE · STOPWATCH</p>
+
+  <h1>時を刻む</h1>
+
+  <section class="display" aria-label="計時顯示">
+    <div>
+      <div id="time">00:00:00</div>
+      <div class="status" id="status" role="status">
+        準備開始
       </div>
     </div>
-    <div class="state" id="stateBadge"><span class="dot"></span><span id="stateText">待機中</span></div>
-  </header>
-
-  <section class="timer-panel" aria-label="計時顯示">
-    <div class="timer-label">ELAPSED TIME</div>
-    <div id="time" role="timer" aria-live="off">00:00:00</div>
-    <div class="unit">時　:　分　:　秒</div>
   </section>
 
-  <section class="controls" aria-label="碼錶操作">
-    <button class="start" id="startBtn" type="button"><span class="symbol">▶</span><span id="startLabel">開始</span></button>
-    <button class="pause" id="pauseBtn" type="button" disabled><span class="symbol">Ⅱ</span>暫停</button>
-    <button class="stop" id="stopBtn" type="button" disabled><span class="symbol">■</span>結束</button>
-    <button class="reset" id="resetBtn" type="button" disabled><span class="symbol">↺</span>歸零</button>
+  <section class="controls" aria-label="碼錶控制">
+
+    <button id="start" type="button">開始</button>
+
+    <button id="pause" type="button" disabled>
+      暫停
+    </button>
+
+    <button id="stop" type="button" disabled>
+      結束
+    </button>
+
+    <button id="reset" type="button" disabled>
+      歸零
+    </button>
+
   </section>
 
-  <footer>
-    <span>精準計時・隨時掌握每一刻</span>
-    <span>本機運作・無須連線</span>
-  </footer>
+  <p class="hint">
+    開始後可暫停，再按「開始」即可繼續
+  </p>
+
+  <div class="seal" aria-hidden="true">刻</div>
+
 </main>
+
 <script>
 (() => {
+
   const timeEl = document.getElementById('time');
-  const badge = document.getElementById('stateBadge');
-  const stateText = document.getElementById('stateText');
-  const startBtn = document.getElementById('startBtn');
-  const startLabel = document.getElementById('startLabel');
-  const pauseBtn = document.getElementById('pauseBtn');
-  const stopBtn = document.getElementById('stopBtn');
-  const resetBtn = document.getElementById('resetBtn');
+  const statusEl = document.getElementById('status');
+
+  const startBtn = document.getElementById('start');
+  const pauseBtn = document.getElementById('pause');
+  const stopBtn = document.getElementById('stop');
+  const resetBtn = document.getElementById('reset');
 
   let state = 'idle';
-  let startedAt = 0;
-  let elapsed = 0;
-  let raf = null;
 
-  function getElapsed() {
-    return state === 'running' ? elapsed + performance.now() - startedAt : elapsed;
+  let startedAt = 0;
+  let elapsedBeforeStart = 0;
+  let rafId = null;
+
+  // 計算目前經過時間
+  function elapsedNow() {
+
+    return state === 'running'
+      ? elapsedBeforeStart + (performance.now() - startedAt)
+      : elapsedBeforeStart;
+
   }
-  function format(ms) {
-    const total = Math.floor(ms / 1000);
-    const h = Math.floor(total / 3600);
-    const m = Math.floor((total % 3600) / 60);
-    const s = total % 60;
-    return [h, m, s].map(n => String(n).padStart(2, '0')).join(':');
+
+  // 時間格式化
+  function formatTime(ms) {
+
+    const totalSeconds = Math.floor(ms / 1000);
+
+    const hours = Math.floor(totalSeconds / 3600);
+
+    const minutes = Math.floor(
+      (totalSeconds % 3600) / 60
+    );
+
+    const seconds = totalSeconds % 60;
+
+    return [hours, minutes, seconds]
+      .map(v => String(v).padStart(2, '0'))
+      .join(':');
+
   }
-  function paint() {
-    timeEl.textContent = format(getElapsed());
-    if (state === 'running') raf = requestAnimationFrame(paint);
+
+  // 更新畫面
+  function render() {
+
+    timeEl.textContent = formatTime(elapsedNow());
+
+    if (state === 'running') {
+      rafId = requestAnimationFrame(render);
+    }
+
   }
-  function update() {
-    startBtn.disabled = state === 'running' || state === 'stopped';
-    pauseBtn.disabled = state !== 'running';
-    stopBtn.disabled = state !== 'running' && state !== 'paused';
-    resetBtn.disabled = state === 'idle';
-    startLabel.textContent = state === 'paused' ? '繼續' : '開始';
-    badge.className = 'state' + (state === 'running' ? ' running' : state === 'paused' ? ' paused' : '');
-    stateText.textContent = state === 'running' ? '計時中' :
-      state === 'paused' ? '已暫停' :
-      state === 'stopped' ? '已結束' : '待機中';
+
+  // 更新按鈕狀態
+  function updateButtons() {
+
+    startBtn.disabled =
+      state === 'running' || state === 'stopped';
+
+    pauseBtn.disabled =
+      state !== 'running';
+
+    stopBtn.disabled =
+      state !== 'running' && state !== 'paused';
+
+    resetBtn.disabled =
+      state === 'idle';
+
+    startBtn.textContent =
+      state === 'paused' ? '繼續' : '開始';
+
   }
+
+  // 開始或繼續計時
   function start() {
+
     if (state !== 'idle' && state !== 'paused') return;
+
     state = 'running';
+
     startedAt = performance.now();
-    update();
-    cancelAnimationFrame(raf);
-    paint();
+
+    statusEl.textContent = '計時中';
+
+    updateButtons();
+
+    cancelAnimationFrame(rafId);
+
+    render();
+
   }
+
+  // 暫停計時
   function pause() {
+
     if (state !== 'running') return;
-    elapsed = getElapsed();
+
+    elapsedBeforeStart = elapsedNow();
+
     state = 'paused';
-    cancelAnimationFrame(raf);
-    timeEl.textContent = format(elapsed);
-    update();
+
+    cancelAnimationFrame(rafId);
+
+    timeEl.textContent = formatTime(elapsedBeforeStart);
+
+    statusEl.textContent = '已暫停';
+
+    updateButtons();
+
   }
+
+  // 結束計時
   function stop() {
+
     if (state !== 'running' && state !== 'paused') return;
-    elapsed = getElapsed();
+
+    elapsedBeforeStart = elapsedNow();
+
     state = 'stopped';
-    cancelAnimationFrame(raf);
-    timeEl.textContent = format(elapsed);
-    update();
+
+    cancelAnimationFrame(rafId);
+
+    timeEl.textContent = formatTime(elapsedBeforeStart);
+
+    statusEl.textContent = '計時結束';
+
+    updateButtons();
+
   }
+
+  // 歸零
   function reset() {
-    cancelAnimationFrame(raf);
+
+    if (state === 'running') {
+      cancelAnimationFrame(rafId);
+    }
+
     state = 'idle';
-    elapsed = 0;
+
     startedAt = 0;
+
+    elapsedBeforeStart = 0;
+
     timeEl.textContent = '00:00:00';
-    update();
+
+    statusEl.textContent = '準備開始';
+
+    updateButtons();
+
   }
+
+  // 按鈕事件
   startBtn.addEventListener('click', start);
+
   pauseBtn.addEventListener('click', pause);
+
   stopBtn.addEventListener('click', stop);
+
   resetBtn.addEventListener('click', reset);
-  update();
+
+  updateButtons();
+
 })();
 </script>
+
 </body>
 </html>
